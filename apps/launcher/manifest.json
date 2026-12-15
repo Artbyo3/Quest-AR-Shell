@@ -1,0 +1,13 @@
+{
+  "name": "launcher",
+  "title": "Quest-AR-Shell Launcher",
+  "description": "Always-available multi-app dock to run, layer, reload, and monitor self-contained Mixed Reality apps in one shared space.",
+  "category": "system",
+  "system": true,
+  "osRequirements": [],
+  "tags": ["launcher", "system"],
+  "topics": {
+    "emits": [],
+    "listens": ["world.stateChanged", "world.impact"]
+  }
+}

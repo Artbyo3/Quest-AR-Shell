@@ -1,0 +1,13 @@
+{
+  "name": "_template",
+  "title": "Template Spatial App",
+  "description": "Self-contained starter capsule for the Spatial Micro-Kernel.",
+  "category": "template",
+  "system": false,
+  "osRequirements": [],
+  "tags": ["grabbable"],
+  "topics": {
+    "emits": [],
+    "listens": ["world.impact"]
+  }
+}

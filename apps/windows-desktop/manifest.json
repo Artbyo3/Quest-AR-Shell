@@ -1,0 +1,16 @@
+{
+  "name": "windows-desktop",
+  "title": "Windows PC Multi-Screen",
+  "description": "Standalone Native OpenXR 90 Hz Multi-Screen Windows Desktop with two-way Quest audio, mic routing, and physical monitor sleep.",
+  "category": "system",
+  "system": true,
+  "osRequirements": [
+    "ffmpeg-nvenc (WinGet/PATH)",
+    "optional:VirtualDrivers.Virtual-Display-Driver (for 2+ independent Windows displays)"
+  ],
+  "tags": ["screen", "workspace"],
+  "topics": {
+    "emits": ["desktop.screensChanged"],
+    "listens": []
+  }
+}

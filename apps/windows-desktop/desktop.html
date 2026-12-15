@@ -1,0 +1,914 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Windows Desktop</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bar: rgba(12, 18, 34, 0.96);
+      --glass: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.16);
+      --accent: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: #04070e;
+      overflow: hidden;
+      border-radius: 0;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .overlay-badge {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(7, 11, 20, 0.78);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      color: #bae6fd;
+      pointer-events: none;
+    }
+    .bar {
+      height: 62px;
+      flex-shrink: 0;
+      padding: 8px 12px;
+      background: var(--bar);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    button {
+      height: 42px;
+      padding: 0 11px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--glass);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    button:active { transform: scale(0.96); }
+    button.active {
+      background: rgba(56, 189, 248, 0.28);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+    button.mic-on {
+      background: rgba(52, 211, 153, 0.25);
+      border-color: var(--emerald);
+      color: #a7f3d0;
+    }
+    button.amber-on {
+      background: rgba(251, 191, 36, 0.24);
+      border-color: var(--amber);
+      color: #fde68a;
+    }
+    button.danger {
+      background: rgba(251, 113, 133, 0.20);
+      border-color: rgba(251, 113, 133, 0.55);
+      color: #fecdd3;
+    }
+    #btn-audio, #btn-speaker {
+      max-width: 195px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: rgba(20, 28, 48, 0.95);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .audio-menu {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      min-width: 280px;
+      max-width: 440px;
+      max-height: 290px;
+      overflow-y: auto;
+      z-index: 40;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px;
+      background: rgba(12, 18, 34, 0.97);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+    .audio-menu.open { display: flex; }
+    .menu-hdr {
+      padding: 4px 8px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+      margin-bottom: 2px;
+    }
+    .audio-opt {
+      width: 100%;
+      height: auto;
+      min-height: 40px;
+      padding: 8px 12px;
+      text-align: left;
+      white-space: normal;
+      line-height: 1.25;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .audio-opt.selected {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+    .audio-empty {
+      padding: 10px 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .vu-wrap {
+      width: 46px;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.10);
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .vu-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #34d399, #fbbf24);
+      transition: width 0.08s linear;
+    }
+    .type-input {
+      height: 42px;
+      width: 145px;
+      padding: 0 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.09);
+      color: #ffffff;
+      font-size: 13px;
+      outline: none;
+      flex-shrink: 0;
+      user-select: text;
+    }
+    .type-input::placeholder { color: var(--muted); }
+    .fps-tag {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      color: #7dd3fc;
+      padding: 0 6px;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas-wrap">
+    <canvas id="screen" width="1280" height="720"></canvas>
+    <div class="overlay-badge" id="status-badge">Connecting to Windows Desktop...</div>
+    <div class="audio-menu" id="speaker-menu"></div>
+    <div class="audio-menu" id="audio-menu"></div>
+  </div>
+
+  <div class="bar">
+    <button id="btn-pc-sound" class="mic-on" onclick="togglePcSound()">PC Sound: ON</button>
+    <button id="btn-speaker" title="Choose PC Audio Source / Quest-Only Routing" onclick="toggleSpeakerMenu()">Speaker: Mirror ▾</button>
+
+    <button id="btn-mic" onclick="toggleMic()">Quest Mic: OFF</button>
+    <div class="vu-wrap"><div class="vu-fill" id="vu-fill"></div></div>
+    <button id="btn-audio" title="Windows Virtual Mic Sink" onclick="toggleAudioMenu()">Mic Sink ▾</button>
+
+    <button id="btn-rclick" onclick="toggleRightClick()">Right-Click</button>
+    <button onclick="sendKeyCombo(0x0D)">Double-Tap Dbl</button>
+    <button onclick="sendWheel(240)">Scroll ↑</button>
+    <button onclick="sendWheel(-240)">Scroll ↓</button>
+
+    <button onclick="sendKeyCombo(0x5B)">Win</button>
+    <button onclick="sendKeyCombo(0x09, {alt:true})">Alt+Tab</button>
+    <button onclick="sendKeyCombo(0x1B)">Esc</button>
+    <button onclick="sendKeyCombo(0x43, {ctrl:true})">Copy</button>
+    <button onclick="sendKeyCombo(0x56, {ctrl:true})">Paste</button>
+    <button onclick="sendKeyCombo(0x0D)">Enter</button>
+    <button onclick="sendKeyCombo(0x08)">⌫</button>
+
+    <input class="type-input" id="type-box" placeholder="Type to PC..." autocomplete="off" />
+
+    <button id="btn-mon" title="Cycle Windows Display Output" onclick="cycleDisplay()">Display 1</button>
+    <button id="btn-mode" title="Switch to Native Low-Latency OpenXR Surface" onclick="panelMsg('toggle_screen_mode')">WebView</button>
+    <button id="btn-add" class="active" onclick="panelMsg('add_screen')">+ Screen</button>
+    <button id="btn-mon-sleep" title="Sleep/Wake Physical PC Monitor Hardware" onclick="toggleMonitorSleep()">Monitor: ON</button>
+    <button id="btn-quality" onclick="cycleQuality()">1080p 90</button>
+    <span class="fps-tag" id="fps-tag">-- FPS</span>
+    <button onclick="panelMsg('recenter_screen')">Bring</button>
+    <button class="danger" onclick="panelMsg('close_screen')">Close</button>
+  </div>
+
+  <script>
+    const qp = new URLSearchParams(location.search);
+    const screenId = qp.get('screenId') || 'win-screen-0';
+    let monitorIndex = Math.max(0, parseInt(qp.get('monitor') || '0', 10) || 0);
+    const audioEnabledClient = qp.get('audio') !== '0';
+
+    const canvas = document.getElementById('screen');
+    const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+    const badge = document.getElementById('status-badge');
+    const fpsTag = document.getElementById('fps-tag');
+    const pcSoundBtn = document.getElementById('btn-pc-sound');
+    const speakerBtn = document.getElementById('btn-speaker');
+    const speakerMenu = document.getElementById('speaker-menu');
+    const audioBtn = document.getElementById('btn-audio');
+    const audioMenu = document.getElementById('audio-menu');
+    const micBtn = document.getElementById('btn-mic');
+    const vuFill = document.getElementById('vu-fill');
+    const monBtn = document.getElementById('btn-mon');
+    const monSleepBtn = document.getElementById('btn-mon-sleep');
+    const qualityBtn = document.getElementById('btn-quality');
+    const typeBox = document.getElementById('type-box');
+    const dblBtn = document.querySelector('button[onclick="sendKeyCombo(0x0D)"]');
+    if (dblBtn && dblBtn.textContent.includes('Dbl')) {
+      dblBtn.textContent = 'Dbl-Click Mode';
+      dblBtn.onclick = () => toggleDoubleMode();
+    }
+
+    let ws = null;
+    let monitors = [];
+    let audioDevices = [];
+    let selectedAudioDevice = null;
+    let audioMenuOpen = false;
+    let speakerMenuOpen = false;
+    let renderDevices = [];
+    let pcAudioEnabled = true;
+    let routeWindowsToQuest = false;
+    let selectedRenderDeviceId = 'default';
+    let defaultRenderName = '';
+    let defaultCaptureName = '';
+    let questMicRoutedToWindows = false;
+    let monitorSleeping = false;
+
+    let audioCtx = null;
+    let pcGain = null;
+    let nextPlayTime = 0;
+
+    let rightClickMode = false;
+    let doubleClickMode = false;
+    let micActive = false;
+    const QUALITY_PRESETS = [
+      { label: '1080p 90', mode: 'h264', width: 1920, height: 1080, fps: 90, bitrateMbps: 12 },
+      { label: '1080p 60', mode: 'h264', width: 1920, height: 1080, fps: 60, bitrateMbps: 10 },
+      { label: '720p 90', mode: 'h264', width: 1280, height: 720, fps: 90, bitrateMbps: 6 },
+      { label: 'JPEG', mode: 'jpeg', maxWidth: 1280, quality: 74, fps: 35 }
+    ];
+    let qualityIdx = 0;
+
+    let decoding = false;
+    let pendingBlob = null;
+    let vDecoder = null;
+    let vAvcC = null;
+    let vCodecStr = '';
+    let vConfigKey = '';
+    let waitingForKey = true;
+    let vTimestampUs = 0;
+    let activeStreamCodec = 'H.264';
+    let clientFrames = 0;
+    let clientFpsStart = performance.now();
+    let lastMoveSent = 0;
+
+    function panelMsg(action, extra = {}) {
+      if (window.QuestPanel) {
+        window.QuestPanel.postMessage(JSON.stringify({ action, screenId, monitorIndex, ...extra }));
+      }
+    }
+
+    function sendJson(obj) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(obj));
+      }
+    }
+
+    function toggleRightClick() {
+      rightClickMode = !rightClickMode;
+      document.getElementById('btn-rclick').classList.toggle('active', rightClickMode);
+    }
+
+    function toggleDoubleMode() {
+      doubleClickMode = !doubleClickMode;
+      if (dblBtn) dblBtn.classList.toggle('active', doubleClickMode);
+    }
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+        pcGain = audioCtx.createGain();
+        pcGain.gain.value = pcAudioEnabled ? 1 : 0;
+        pcGain.connect(audioCtx.destination);
+        nextPlayTime = 0;
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    document.addEventListener('pointerdown', () => { ensureAudioCtx(); }, { passive: true });
+
+    function playPcAudioPacket(buf) {
+      if (!audioEnabledClient || !pcAudioEnabled) return;
+      const ac = ensureAudioCtx();
+      if (!ac || ac.state === 'suspended') return;
+      if (buf.byteLength <= 9) return;
+
+      const dv = new DataView(buf);
+      const sampleRate = dv.getUint32(3, true);
+      const channels = Math.max(1, Math.min(2, dv.getUint16(7, true)));
+      const frames = Math.floor((buf.byteLength - 9) / (channels * 2));
+      if (frames <= 0 || sampleRate < 8000 || sampleRate > 192000) return;
+
+      const ab = ac.createBuffer(channels, frames, sampleRate);
+      if (channels === 2) {
+        const ch0 = ab.getChannelData(0);
+        const ch1 = ab.getChannelData(1);
+        for (let i = 0; i < frames; i++) {
+          const off = 9 + i * 4;
+          ch0[i] = dv.getInt16(off, true) / 32768;
+          ch1[i] = dv.getInt16(off + 2, true) / 32768;
+        }
+      } else {
+        const ch0 = ab.getChannelData(0);
+        for (let i = 0; i < frames; i++) {
+          ch0[i] = dv.getInt16(9 + i * 2, true) / 32768;
+        }
+      }
+
+      const src = ac.createBufferSource();
+      src.buffer = ab;
+      src.connect(pcGain);
+
+      const now = ac.currentTime;
+      if (nextPlayTime < now || nextPlayTime > now + 0.22) {
+        nextPlayTime = now + 0.045;
+      }
+      src.start(nextPlayTime);
+      nextPlayTime += ab.duration;
+    }
+
+    function togglePcSound() {
+      pcAudioEnabled = !pcAudioEnabled;
+      ensureAudioCtx();
+      if (pcGain) pcGain.gain.value = pcAudioEnabled ? 1 : 0;
+      nextPlayTime = 0;
+      sendJson({ type: 'pcAudio.config', enabled: pcAudioEnabled });
+      renderAudioUi();
+    }
+
+    function toggleMic() {
+      ensureAudioCtx();
+      sendJson({ type: 'mic.toggle', enabled: !micActive });
+    }
+
+    function shortDeviceLabel(name) {
+      if (!name) return 'Auto';
+      return name.length > 19 ? `${name.slice(0, 17)}…` : name;
+    }
+
+    function addMenuBtn(parent, label, selected, onClick) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `audio-opt${selected ? ' selected' : ''}`;
+      btn.textContent = selected ? `✓ ${label}` : label;
+      btn.onclick = onClick;
+      parent.appendChild(btn);
+    }
+
+    function renderAudioUi() {
+      pcSoundBtn.textContent = pcAudioEnabled ? 'PC Sound: ON' : 'PC Sound: OFF';
+      pcSoundBtn.classList.toggle('mic-on', pcAudioEnabled);
+
+      if (routeWindowsToQuest) {
+        speakerBtn.textContent = 'Speaker: Quest Only ▾';
+      } else if (selectedRenderDeviceId === 'default') {
+        speakerBtn.textContent = defaultRenderName ? `Speaker: ${shortDeviceLabel(defaultRenderName)} ▾` : 'Speaker: Mirror ▾';
+      } else {
+        const rDev = renderDevices.find((d) => d.id === selectedRenderDeviceId);
+        speakerBtn.textContent = `Speaker: ${shortDeviceLabel(rDev?.name || 'Custom')} ▾`;
+      }
+      speakerBtn.classList.toggle('active', speakerMenuOpen || routeWindowsToQuest);
+
+      speakerMenu.innerHTML = '';
+      const sHdr = document.createElement('div');
+      sHdr.className = 'menu-hdr';
+      sHdr.textContent = defaultRenderName ? `Win Playback: ${defaultRenderName}` : 'PC Sound -> Quest 3 Speakers';
+      speakerMenu.appendChild(sHdr);
+
+      addMenuBtn(
+        speakerMenu,
+        'Quest Only (Route Windows Default -> Quest & Mute PC Speakers)',
+        routeWindowsToQuest,
+        () => selectSpeakerSource('default', true)
+      );
+      addMenuBtn(
+        speakerMenu,
+        'Mirror Windows Default (Play on both PC + Quest)',
+        !routeWindowsToQuest && selectedRenderDeviceId === 'default',
+        () => selectSpeakerSource('default', false)
+      );
+      renderDevices.forEach((d) => {
+        if (d.name && d.name.toLowerCase().includes('steam streaming speakers')) return;
+        const sel = !routeWindowsToQuest && selectedRenderDeviceId === d.id;
+        addMenuBtn(
+          speakerMenu,
+          d.isDefault ? `${d.name} (Win Default)` : d.name,
+          sel,
+          () => selectSpeakerSource(d.id, false)
+        );
+      });
+
+      const selected = audioDevices.find((d) => d.id === selectedAudioDevice);
+      audioBtn.textContent = selected ? `Mic Sink: ${shortDeviceLabel(selected.name)} ▾` : 'Mic Sink ▾';
+      audioBtn.classList.toggle('active', audioMenuOpen);
+      audioMenu.innerHTML = '';
+      const mHdr = document.createElement('div');
+      mHdr.className = 'menu-hdr';
+      mHdr.textContent = defaultCaptureName
+        ? `Win Mic Input: ${defaultCaptureName}`
+        : 'Windows Virtual Mic Sink';
+      audioMenu.appendChild(mHdr);
+
+      if (!audioDevices.length) {
+        const empty = document.createElement('div');
+        empty.className = 'audio-empty';
+        empty.textContent = 'No Windows playback devices reported yet.';
+        audioMenu.appendChild(empty);
+        return;
+      }
+      audioDevices.forEach((d) => {
+        const opt = document.createElement('button');
+        opt.type = 'button';
+        opt.className = `audio-opt${d.id === selectedAudioDevice ? ' selected' : ''}`;
+        opt.dataset.deviceId = String(d.id);
+        opt.textContent = d.id === selectedAudioDevice ? `✓ ${d.name}` : d.name;
+        opt.onclick = () => selectAudioDevice(d.id);
+        audioMenu.appendChild(opt);
+      });
+    }
+
+    function toggleSpeakerMenu(forceOpen = null) {
+      ensureAudioCtx();
+      speakerMenuOpen = forceOpen !== null ? Boolean(forceOpen) : !speakerMenuOpen;
+      if (speakerMenuOpen) {
+        audioMenuOpen = false;
+        audioMenu.classList.remove('open');
+      }
+      speakerMenu.classList.toggle('open', speakerMenuOpen);
+      renderAudioUi();
+    }
+
+    function selectSpeakerSource(renderDeviceId, questOnly) {
+      pcAudioEnabled = true;
+      ensureAudioCtx();
+      if (pcGain) pcGain.gain.value = 1;
+      routeWindowsToQuest = Boolean(questOnly);
+      selectedRenderDeviceId = renderDeviceId || 'default';
+      sendJson({
+        type: 'pcAudio.config',
+        enabled: true,
+        routeWindowsToQuest,
+        renderDeviceId: selectedRenderDeviceId
+      });
+      toggleSpeakerMenu(false);
+    }
+
+    function toggleAudioMenu(forceOpen = null) {
+      ensureAudioCtx();
+      audioMenuOpen = forceOpen !== null ? Boolean(forceOpen) : !audioMenuOpen;
+      if (audioMenuOpen) {
+        speakerMenuOpen = false;
+        speakerMenu.classList.remove('open');
+      }
+      audioMenu.classList.toggle('open', audioMenuOpen);
+      renderAudioUi();
+    }
+
+    function selectAudioDevice(deviceId) {
+      const id = Number(deviceId);
+      if (!Number.isNaN(id)) {
+        selectedAudioDevice = id;
+        sendJson({ type: 'audio.setDevice', deviceId: id });
+      }
+      toggleAudioMenu(false);
+    }
+
+    function sendWheel(delta) {
+      sendJson({ type: 'mouse.wheel', delta });
+    }
+
+    function sendKeyCombo(vk, mods = {}) {
+      sendJson({
+        type: 'key.combo',
+        vk,
+        ctrl: Boolean(mods.ctrl),
+        alt: Boolean(mods.alt),
+        shift: Boolean(mods.shift),
+        win: Boolean(mods.win)
+      });
+    }
+
+    function updateMonitorUi(sleeping) {
+      monitorSleeping = Boolean(sleeping);
+      monSleepBtn.textContent = monitorSleeping ? 'Monitor: SLEEP' : 'Monitor: ON';
+      monSleepBtn.classList.toggle('amber-on', monitorSleeping);
+      const totalMons = Math.max(1, monitors.length || 1);
+      monBtn.textContent = totalMons > 1 ? `Display ${monitorIndex + 1}/${totalMons}` : `Display ${monitorIndex + 1}`;
+    }
+
+    function cycleDisplay() {
+      if (monitors.length > 1) {
+        monitorIndex = (monitorIndex + 1) % monitors.length;
+      } else {
+        monitorIndex = 0;
+        sendJson({ type: 'monitors.refresh' });
+      }
+      waitingForKey = true;
+      vConfigKey = '';
+      const p = QUALITY_PRESETS[qualityIdx];
+      sendJson({
+        type: 'video.config',
+        mode: p.mode,
+        monitorIndex,
+        width: p.width || 1280,
+        height: p.height || 720,
+        fps: p.fps,
+        bitrateMbps: p.bitrateMbps || 12
+      });
+      panelMsg('set_screen_monitor', { monitorIndex });
+      updateMonitorUi(monitorSleeping);
+    }
+
+    function toggleMonitorSleep() {
+      sendJson({ type: 'monitor.sleep', sleep: !monitorSleeping, monitorIndex: 0 });
+    }
+
+    function cycleQuality() {
+      if (typeof VideoDecoder === 'undefined') {
+        qualityIdx = 3;
+      } else {
+        qualityIdx = (qualityIdx + 1) % QUALITY_PRESETS.length;
+      }
+      const p = QUALITY_PRESETS[qualityIdx];
+      qualityBtn.textContent = p.label;
+      waitingForKey = true;
+      vConfigKey = '';
+      if (p.mode === 'jpeg') {
+        if (vDecoder) {
+          try { vDecoder.close(); } catch {}
+          vDecoder = null;
+        }
+        sendJson({ type: 'video.config', mode: 'jpeg', monitorIndex });
+        sendJson({ type: 'capture.config', enabled: true, monitorIndex, maxWidth: p.maxWidth, quality: p.quality, fps: p.fps });
+      } else {
+        sendJson({
+          type: 'video.config',
+          mode: 'h264',
+          monitorIndex,
+          width: p.width,
+          height: p.height,
+          fps: p.fps,
+          bitrateMbps: p.bitrateMbps
+        });
+      }
+    }
+
+    function normCoords(e) {
+      const r = canvas.getBoundingClientRect();
+      const x = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
+      const y = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height)));
+      return { x, y };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (audioMenuOpen) toggleAudioMenu(false);
+      if (speakerMenuOpen) toggleSpeakerMenu(false);
+      const { x, y } = normCoords(e);
+      if (doubleClickMode) {
+        sendJson({ type: 'mouse.click', x, y, monitorIndex, button: 'left', count: 2 });
+        doubleClickMode = false;
+        if (dblBtn) dblBtn.classList.remove('active');
+        return;
+      }
+      const btn = (e.button === 2 || rightClickMode) ? 'right' : (e.button === 1 ? 'middle' : 'left');
+      sendJson({ type: 'mouse.down', x, y, monitorIndex, button: btn });
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const now = performance.now();
+      if (now - lastMoveSent < 6) return;
+      lastMoveSent = now;
+      const { x, y } = normCoords(e);
+      sendJson({ type: 'mouse.move', x, y, monitorIndex });
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      const { x, y } = normCoords(e);
+      const btn = (e.button === 2 || rightClickMode) ? 'right' : (e.button === 1 ? 'middle' : 'left');
+      sendJson({ type: 'mouse.up', x, y, monitorIndex, button: btn });
+      if (rightClickMode) {
+        rightClickMode = false;
+        document.getElementById('btn-rclick').classList.remove('active');
+      }
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      sendWheel(e.deltaY > 0 ? -120 : 120);
+    }, { passive: false });
+
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    typeBox.addEventListener('input', () => {
+      const val = typeBox.value;
+      if (val) {
+        sendJson({ type: 'key.text', text: val });
+        typeBox.value = '';
+      }
+    });
+
+    typeBox.addEventListener('keydown', (e) => {
+      const map = {
+        Enter: 0x0D, Backspace: 0x08, Tab: 0x09, Escape: 0x1B,
+        ArrowLeft: 0x25, ArrowUp: 0x26, ArrowRight: 0x27, ArrowDown: 0x28, Delete: 0x2E
+      };
+      if (map[e.key]) {
+        e.preventDefault();
+        sendKeyCombo(map[e.key]);
+      }
+    });
+
+    function markFrameRendered(codecName) {
+      activeStreamCodec = codecName;
+      badge.style.display = 'none';
+      clientFrames++;
+      const now = performance.now();
+      if (now - clientFpsStart >= 1000) {
+        const fpsVal = Math.round((clientFrames * 1000) / (now - clientFpsStart));
+        fpsTag.textContent = `${fpsVal} FPS • ${codecName}`;
+        clientFrames = 0;
+        clientFpsStart = now;
+      }
+    }
+
+    let latestQueuedFrame = null;
+    let drawScheduled = false;
+
+    function flushLatestFrame() {
+      drawScheduled = false;
+      const frame = latestQueuedFrame;
+      latestQueuedFrame = null;
+      if (!frame) return;
+      try {
+        const fw = frame.displayWidth || frame.codedWidth;
+        const fh = frame.displayHeight || frame.codedHeight;
+        if (fw > 0 && fh > 0 && (canvas.width !== fw || canvas.height !== fh)) {
+          canvas.width = fw;
+          canvas.height = fh;
+        }
+        ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+        markFrameRendered('H.264');
+      } finally {
+        frame.close();
+      }
+    }
+
+    function ensureH264Decoder(w, h) {
+      if (typeof VideoDecoder === 'undefined' || !vAvcC || !vCodecStr) return null;
+      const key = `${w}x${h}:${vCodecStr}:${vAvcC.byteLength}`;
+      if (vDecoder && vDecoder.state === 'configured' && vConfigKey === key) return vDecoder;
+      if (vDecoder) {
+        try { vDecoder.close(); } catch {}
+        vDecoder = null;
+      }
+      try {
+        vDecoder = new VideoDecoder({
+          output: (frame) => {
+            if (latestQueuedFrame) {
+              try { latestQueuedFrame.close(); } catch {}
+            }
+            latestQueuedFrame = frame;
+            if (!drawScheduled) {
+              drawScheduled = true;
+              queueMicrotask(flushLatestFrame);
+            }
+          },
+          error: () => {
+            try { vDecoder?.close(); } catch {}
+            vDecoder = null;
+            vConfigKey = '';
+            waitingForKey = true;
+          }
+        });
+        vDecoder.configure({
+          codec: vCodecStr,
+          codedWidth: w,
+          codedHeight: h,
+          description: vAvcC,
+          optimizeForLatency: true,
+          hardwareAcceleration: 'prefer-hardware'
+        });
+        vConfigKey = key;
+        return vDecoder;
+      } catch {
+        vDecoder = null;
+        vConfigKey = '';
+        sendJson({ type: 'video.config', mode: 'jpeg' });
+        return null;
+      }
+    }
+
+    function handleAvcCPacket(buf) {
+      if (buf.byteLength <= 9) return;
+      const dv = new DataView(buf);
+      const w = dv.getUint16(1, true);
+      const h = dv.getUint16(3, true);
+      const avcC = new Uint8Array(buf, 5).slice();
+      vAvcC = avcC;
+      vCodecStr = `avc1.${avcC[1].toString(16).padStart(2, '0')}${avcC[2].toString(16).padStart(2, '0')}${avcC[3].toString(16).padStart(2, '0')}`;
+      vConfigKey = '';
+      waitingForKey = true;
+      ensureH264Decoder(w, h);
+    }
+
+    function handleH264Packet(buf) {
+      if (buf.byteLength <= 6 || !vAvcC) return;
+      const dv = new DataView(buf);
+      const isKey = dv.getUint8(1) === 1;
+      const w = dv.getUint16(2, true);
+      const h = dv.getUint16(4, true);
+      if (waitingForKey && !isKey) return;
+
+      const dec = ensureH264Decoder(w, h);
+      if (!dec) return;
+      if (!isKey && dec.decodeQueueSize > 2) {
+        waitingForKey = true;
+        return;
+      }
+      waitingForKey = false;
+      try {
+        vTimestampUs += 11111;
+        dec.decode(new EncodedVideoChunk({
+          type: isKey ? 'key' : 'delta',
+          timestamp: vTimestampUs,
+          data: new Uint8Array(buf, 6)
+        }));
+      } catch {
+        waitingForKey = true;
+      }
+    }
+
+    async function drawBlob(blob) {
+      if (decoding) {
+        pendingBlob = blob;
+        return;
+      }
+      decoding = true;
+      try {
+        const bmp = await createImageBitmap(blob);
+        if (canvas.width !== bmp.width || canvas.height !== bmp.height) {
+          canvas.width = bmp.width;
+          canvas.height = bmp.height;
+        }
+        ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+        bmp.close();
+        markFrameRendered('JPEG');
+      } catch {
+        // drop invalid frame
+      } finally {
+        decoding = false;
+        if (pendingBlob) {
+          const next = pendingBlob;
+          pendingBlob = null;
+          drawBlob(next);
+        }
+      }
+    }
+
+    function updateMicUi(active, rms = 0) {
+      micActive = active;
+      micBtn.textContent = active ? 'Quest Mic: ON' : 'Quest Mic: OFF';
+      micBtn.classList.toggle('mic-on', active);
+      vuFill.style.width = active ? `${Math.min(100, Math.round(rms * 500))}%` : '0%';
+    }
+
+    function applyAudioStatus(msg) {
+      if (Array.isArray(msg.audioDevices)) audioDevices = msg.audioDevices;
+      if (typeof msg.selectedAudioDevice === 'number') selectedAudioDevice = msg.selectedAudioDevice;
+      if (Array.isArray(msg.renderDevices)) renderDevices = msg.renderDevices;
+      if (typeof msg.pcAudioEnabled === 'boolean') {
+        pcAudioEnabled = msg.pcAudioEnabled;
+        if (pcGain) pcGain.gain.value = pcAudioEnabled ? 1 : 0;
+      }
+      if (typeof msg.routeWindowsToQuest === 'boolean') routeWindowsToQuest = msg.routeWindowsToQuest;
+      if (typeof msg.selectedRenderDeviceId === 'string') selectedRenderDeviceId = msg.selectedRenderDeviceId;
+      if (typeof msg.defaultRenderName === 'string') defaultRenderName = msg.defaultRenderName;
+      if (typeof msg.defaultCaptureName === 'string') defaultCaptureName = msg.defaultCaptureName;
+      if (typeof msg.questMicRoutedToWindows === 'boolean') questMicRoutedToWindows = msg.questMicRoutedToWindows;
+      if (typeof msg.monitorSleeping === 'boolean') updateMonitorUi(msg.monitorSleeping);
+      renderAudioUi();
+    }
+
+    function connect() {
+      const wsHost = location.host || 'localhost:8765';
+      ws = new WebSocket(`ws://${wsHost}/ws/desktop?monitor=${monitorIndex}&audio=${audioEnabledClient ? 1 : 0}`);
+      ws.binaryType = 'arraybuffer';
+      ws.onopen = () => {
+        badge.textContent = 'Starting 90 FPS Low-Latency Stream...';
+        ensureAudioCtx();
+        waitingForKey = true;
+        sendJson({ type: 'client.caps', h264: typeof VideoDecoder !== 'undefined', monitorIndex });
+      };
+      ws.onmessage = (ev) => {
+        if (ev.data instanceof ArrayBuffer) {
+          const u8 = new Uint8Array(ev.data);
+          if (u8.length > 9 && u8[0] === 0x13) {
+            handleAvcCPacket(ev.data);
+          } else if (u8.length > 6 && u8[0] === 0x12) {
+            handleH264Packet(ev.data);
+          } else if (u8.length >= 2 && u8[0] === 0xff && u8[1] === 0xd8) {
+            drawBlob(new Blob([ev.data], { type: 'image/jpeg' }));
+          } else if (u8.length > 9 && u8[0] === 0x11 && u8[1] === 0x50 && u8[2] === 0x43) {
+            playPcAudioPacket(ev.data);
+          }
+          return;
+        }
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'desktop.hello') {
+            if (Array.isArray(msg.monitors)) monitors = msg.monitors;
+            applyAudioStatus(msg);
+            updateMicUi(Boolean(msg.micPassthroughEnabled), 0);
+          } else if (msg.type === 'monitors.status' && Array.isArray(msg.monitors)) {
+            monitors = msg.monitors;
+            updateMonitorUi(monitorSleeping);
+          } else if (msg.type === 'mic.state') {
+            updateMicUi(Boolean(msg.active), 0);
+          } else if (msg.type === 'mic.level') {
+            updateMicUi(Boolean(msg.active), msg.rms || 0);
+          } else if (msg.type === 'audio.status') {
+            applyAudioStatus(msg);
+          } else if (msg.type === 'monitor.status') {
+            updateMonitorUi(Boolean(msg.monitorSleeping));
+          }
+        } catch {}
+      };
+      ws.onclose = () => {
+        badge.style.display = 'block';
+        badge.textContent = 'Reconnecting Windows Screen...';
+        setTimeout(connect, 1200);
+      };
+    }
+    connect();
+  </script>
+</body>
+</html>

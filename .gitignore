@@ -1,0 +1,38 @@
+# Local scratch & archived legacy demos (not for GitHub)
+_scratch/
+scratch/
+.github/modernize/
+
+# Node.js / PC controller runtime & local state
+node_modules/
+pc-controller/node_modules/
+pc-controller/data/
+pc-controller/assets/*
+!pc-controller/assets/README.txt
+pc-controller/win-bridge/bin/
+pc-controller/win-bridge/obj/
+
+# Per-app local user state & generated caches
+apps/*/data/
+
+# Android / Quest Shell build artifacts & local SDK path
+quest-shell/.gradle/
+quest-shell/build/
+quest-shell/app/build/
+quest-shell/local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Windows native launcher build & standalone installer bundle
+windows-launcher/build/
+dist/
+
+# Logs, secrets & OS metadata
+*.log
+npm-debug.log*
+.env
+.env.*
+.DS_Store
+Thumbs.db

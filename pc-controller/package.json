@@ -1,0 +1,17 @@
+{
+  "name": "quest-pc-controller",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Windows PC Live Controller & Dynamic App Host for Meta Quest 3 Universal Shell",
+  "main": "src/index.mjs",
+  "scripts": {
+    "start": "node src/index.mjs",
+    "selftest": "node src/index.mjs --selftest",
+    "test": "node test/smoke.test.mjs && node test/kernel.test.mjs && node test/demos.test.mjs"
+  },
+  "dependencies": {
+    "chokidar": "^4.0.3",
+    "ws": "^8.18.0"
+  }
+}

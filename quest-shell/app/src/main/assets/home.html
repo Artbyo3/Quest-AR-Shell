@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Horizon Spatial Client</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(145deg, rgba(10, 15, 28, 0.94), rgba(15, 23, 42, 0.94));
+      color: #f1f5f9;
+      border-radius: 20px;
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+      gap: 12px;
+    }
+    .brand { display: flex; flex-direction: column; gap: 2px; }
+    .brand h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 0.2px; color: #f8fafc; }
+    .brand span { font-size: 13px; color: #94a3b8; }
+    .pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fcd34d;
+      white-space: nowrap;
+    }
+    .pill.connected {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: rgba(52, 211, 153, 0.6);
+      color: #6ee7b7;
+    }
+    .pill.connecting {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #7dd3fc;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .tab {
+      flex: 1;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.72);
+      color: #cbd5e1;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: rgba(14, 165, 233, 0.28);
+      border-color: rgba(56, 189, 248, 0.75);
+      color: #ffffff;
+    }
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+    }
+    .page { display: none; flex-direction: column; gap: 10px; }
+    .page.active { display: flex; }
+    .card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: #38bdf8; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn {
+      padding: 11px 14px;
+      border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(30, 41, 59, 0.9);
+      color: #f8fafc;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border-color: rgba(125, 211, 252, 0.6);
+    }
+    .btn.emerald {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: rgba(52, 211, 153, 0.65);
+      color: #a7f3d0;
+    }
+    .btn.danger {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(248, 113, 113, 0.6);
+      color: #fecaca;
+    }
+    input {
+      background: rgba(2, 6, 23, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      color: #f8fafc;
+      padding: 10px 12px;
+      font-size: 15px;
+      outline: none;
+    }
+    .host-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 10px;
+      padding: 8px 12px;
+      gap: 10px;
+    }
+    .host-meta { display: flex; flex-direction: column; }
+    .host-name { font-size: 14px; font-weight: 700; color: #f8fafc; }
+    .host-sub { font-size: 12px; color: #94a3b8; }
+    .meter-wrap { height: 10px; background: rgba(15, 23, 42, 0.9); border-radius: 999px; overflow: hidden; border: 1px solid rgba(148, 163, 184, 0.25); }
+    .meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #34d399, #38bdf8); transition: width 0.08s linear; }
+    .perm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; }
+    .perm-item { display: flex; justify-content: space-between; padding: 6px 8px; background: rgba(2, 6, 23, 0.55); border-radius: 8px; }
+    .ok { color: #6ee7b7; font-weight: 700; }
+    .warn { color: #fcd34d; font-weight: 700; }
+    .footer {
+      padding-top: 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">
+      <h1>Horizon Spatial Client</h1>
+      <span id="device-meta">Quest 3 • Searching local network...</span>
+    </div>
+    <div class="pill" id="conn-pill">Disconnected</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tab-connect" onclick="showTab('connect')">Connect PC</button>
+    <button class="tab" id="tab-sensors" onclick="showTab('sensors')">Sensors &amp; Room</button>
+    <button class="tab" id="tab-privacy" onclick="showTab('privacy')">Privacy &amp; Info</button>
+  </div>
+
+  <div class="content">
+    <!-- CONNECT TAB -->
+    <div class="page active" id="page-connect">
+      <div class="card">
+        <div class="card-title">Discovered PC Companions (Wi-Fi LAN • UDP 8766)</div>
+        <div id="hosts-list" style="display:flex;flex-direction:column;gap:6px;">
+          <span style="font-size:13px;color:#94a3b8;">Scanning Wi-Fi for your Windows PC... Start the PC Controller or enter its IP below.</span>
+        </div>
+        <div class="row">
+          <button class="btn" onclick="act('scanLan')">Refresh Wi-Fi Scan</button>
+          <button class="btn emerald" onclick="act('connectUsb')">Connect USB (localhost:8765)</button>
+          <button class="btn danger" id="btn-disc" onclick="act('disconnect')">Disconnect</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Manual Wi-Fi Pairing</div>
+        <div class="row">
+          <input id="host-input" type="text" placeholder="PC IP e.g. 192.168.1.50" style="flex:2;min-width:160px;" />
+          <input id="port-input" type="number" value="8765" style="width:92px;" />
+          <button class="btn primary" onclick="connectManual()">Connect</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SENSORS & ROOM TAB -->
+    <div class="page" id="page-sensors">
+      <div class="card">
+        <div class="card-title">Mixed Reality &amp; Room Scene (Local Diagnostics)</div>
+        <div class="grid-2">
+          <button class="btn" id="btn-pt" onclick="act('togglePassthrough')">Passthrough: ON</button>
+          <button class="btn" id="btn-depth" onclick="act('toggleDepth')">Depth Occlusion: OFF</button>
+          <button class="btn emerald" onclick="act('loadRoom')">Load Room Mesh</button>
+          <button class="btn" onclick="act('dropTestAnchor')">Drop Local Anchor</button>
+        </div>
+        <div id="room-summary" style="font-size:13px;color:#cbd5e1;">Room: not loaded • Anchors: 0</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Audio, Camera &amp; Hardware Trackers</div>
+        <div class="row">
+          <button class="btn" id="btn-mic" onclick="act('toggleMicTest')">Mic Loop Test: OFF</button>
+          <button class="btn" id="btn-cam" onclick="act('testCamera')">Test Camera Hardware</button>
+          <button class="btn" onclick="act('requestAllPerms')">Grant Optional Sensors</button>
+        </div>
+        <div class="meter-wrap"><div class="meter-fill" id="mic-meter"></div></div>
+        <div id="sensor-summary" style="font-size:12px;color:#94a3b8;">Head, Hand, Body &amp; Keyboard sensors ready.</div>
+      </div>
+    </div>
+
+    <!-- PRIVACY & INFO TAB -->
+    <div class="page" id="page-privacy">
+      <div class="card">
+        <div class="card-title">Local-Only Privacy Guarantee</div>
+        <span style="font-size:13px;line-height:1.45;color:#cbd5e1;">
+          Horizon Spatial Client v1.1.0 communicates strictly on your local USB or home Wi-Fi LAN between this Meta Quest headset and your own PC. No room mesh, microphone audio, camera frames, or tracking telemetry is ever uploaded to external servers.
+        </span>
+      </div>
+      <div class="card">
+        <div class="card-title">Hardware Permissions</div>
+        <div class="perm-grid" id="perm-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span id="status-line">Grab edges to move or resize this window.</span>
+    <button class="btn" style="padding:7px 14px;font-size:12px;" onclick="act('hide')">Hide Window</button>
+  </div>
+
+  <script>
+    function showTab(name) {
+      ['connect', 'sensors', 'privacy'].forEach((t) => {
+        document.getElementById('tab-' + t).classList.toggle('active', t === name);
+        document.getElementById('page-' + t).classList.toggle('active', t === name);
+      });
+    }
+
+    function act(name, arg) {
+      if (window.ShellHome && window.ShellHome.action) {
+        window.ShellHome.action(JSON.stringify({ action: name, ...(arg || {}) }));
+      }
+    }
+
+    function connectManual() {
+      const host = (document.getElementById('host-input').value || '').trim();
+      const port = parseInt(document.getElementById('port-input').value || '8765', 10) || 8765;
+      act('connect', { host, port });
+    }
+
+    window.onHomeState = function (s) {
+      const pill = document.getElementById('conn-pill');
+      pill.className = 'pill ' + (s.connectionState === 'connected' ? 'connected' : s.connectionState === 'connecting' ? 'connecting' : '');
+      pill.textContent = s.connectionState === 'connected'
+        ? `Connected (${s.activeHost}:${s.activePort})`
+        : s.connectionState === 'connecting'
+          ? `Trying ${s.activeHost}:${s.activePort}...`
+          : 'Waiting for PC';
+
+      document.getElementById('device-meta').textContent =
+        `${s.model || 'Quest 3'} • Quest IP: ${s.questIp || 'Offline'} • Battery: ${s.batteryLevel >= 0 ? s.batteryLevel + '%' : '--'}`;
+
+      const hostInput = document.getElementById('host-input');
+      if (!hostInput.value && s.savedHost) {
+        hostInput.value = s.savedHost;
+      }
+
+      const hostsEl = document.getElementById('hosts-list');
+      const hosts = s.discoveredHosts || [];
+      if (hosts.length === 0) {
+        hostsEl.innerHTML = '<span style="font-size:13px;color:#94a3b8;">No Wi-Fi PCs detected yet. Start the PC Controller on the same Wi-Fi network, or connect via USB / manual IP.</span>';
+      } else {
+        hostsEl.innerHTML = '';
+        hosts.forEach((h) => {
+          const row = document.createElement('div');
+          row.className = 'host-item';
+          row.innerHTML = `
+            <div class="host-meta">
+              <span class="host-name">${h.name || 'PC Bridge'}</span>
+              <span class="host-sub">${h.host}:${h.port} • v${h.version || '1.1'}</span>
+            </div>
+            <button class="btn primary" style="padding:8px 14px;font-size:13px;">Connect</button>
+          `;
+          row.querySelector('button').onclick = () => act('connect', { host: h.host, port: h.port });
+          hostsEl.appendChild(row);
+        });
+      }
+
+      document.getElementById('btn-pt').textContent = `Passthrough: ${s.passthrough ? 'ON' : 'OFF'}`;
+      document.getElementById('btn-depth').textContent = `Depth Occlusion: ${s.depthOcclusion ? 'ON' : 'OFF'}`;
+      document.getElementById('room-summary').textContent =
+        `Room surfaces: ${s.roomAnchors || 0} • Local persistent anchors: ${s.savedAnchors || 0}`;
+
+      const bMic = document.getElementById('btn-mic');
+      bMic.textContent = `Mic Loop Test: ${s.micTestOn ? 'ON' : 'OFF'}`;
+      bMic.classList.toggle('emerald', Boolean(s.micTestOn));
+      document.getElementById('mic-meter').style.width = `${Math.min(100, Math.round((s.micLevel || 0) * 100))}%`;
+
+      document.getElementById('sensor-summary').textContent =
+        `Sensors: ${s.sensorCount || 0} IMU • Cameras: ${s.cameraCount || 0} • Head: ${s.headSummary || '--'}`;
+
+      const pg = document.getElementById('perm-grid');
+      if (s.permissions) {
+        pg.innerHTML = '';
+        Object.entries(s.permissions).forEach(([k, v]) => {
+          const shortName = k.split('.').pop();
+          const div = document.createElement('div');
+          div.className = 'perm-item';
+          div.innerHTML = `<span>${shortName}</span><span class="${v ? 'ok' : 'warn'}">${v ? 'GRANTED' : 'ASK'}</span>`;
+          pg.appendChild(div);
+        });
+      }
+
+      if (s.status) {
+        document.getElementById('status-line').textContent = s.status;
+      }
+    };
+
+    window.addEventListener('load', () => act('refresh'));
+  </script>
+</body>
+</html>

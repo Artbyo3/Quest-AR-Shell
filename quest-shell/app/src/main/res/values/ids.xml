@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="dynamic_panel_0" type="id" />
+    <item name="dynamic_panel_1" type="id" />
+    <item name="dynamic_panel_2" type="id" />
+    <item name="dynamic_panel_3" type="id" />
+    <item name="dynamic_panel_4" type="id" />
+    <item name="dynamic_panel_5" type="id" />
+    <item name="dynamic_panel_6" type="id" />
+    <item name="dynamic_panel_7" type="id" />
+    <item name="dynamic_panel_8" type="id" />
+    <item name="dynamic_panel_9" type="id" />
+    <item name="dynamic_panel_10" type="id" />
+    <item name="dynamic_panel_11" type="id" />
+    <item name="dynamic_panel_12" type="id" />
+    <item name="dynamic_panel_13" type="id" />
+    <item name="dynamic_panel_14" type="id" />
+    <item name="dynamic_panel_15" type="id" />
+
+    <item name="video_panel_0" type="id" />
+    <item name="video_panel_1" type="id" />
+    <item name="video_panel_2" type="id" />
+    <item name="video_panel_3" type="id" />
+    <item name="video_panel_4" type="id" />
+    <item name="video_panel_5" type="id" />
+    <item name="video_panel_6" type="id" />
+    <item name="video_panel_7" type="id" />
+    <item name="shell_home_panel" type="id" />
+</resources>

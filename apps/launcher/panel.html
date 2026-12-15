@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Quest-AR-Shell Launcher</title>
+  <style>
+    :root {
+      --bg: rgba(11, 14, 21, 0.94);
+      --well: rgba(18, 24, 36, 0.92);
+      --card: #161d2b;
+      --border: rgba(255, 255, 255, 0.12);
+      --border-hi: rgba(56, 189, 248, 0.55);
+      --accent: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --text: #f3f6fb;
+      --muted: #8b9bb4;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      padding: 16px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 22px;
+      overflow: hidden;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--well);
+      border: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.8);
+    }
+    h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .sub-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+    }
+    .actions { display: flex; gap: 7px; }
+    button {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.96); }
+    button.emerald {
+      background: rgba(52, 211, 153, 0.22);
+      border-color: rgba(52, 211, 153, 0.6);
+      color: #a7f3d0;
+    }
+    button.danger {
+      background: rgba(251, 113, 133, 0.18);
+      border-color: rgba(251, 113, 133, 0.5);
+      color: #fecdd3;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .metric {
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: var(--well);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .metric-k {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .metric-v {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .apps-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 14px;
+      background: var(--well);
+      border: 1px solid var(--border);
+    }
+    .app-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .app-row.running {
+      border-color: rgba(52, 211, 153, 0.55);
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.10), rgba(22, 29, 43, 0.96));
+    }
+    .app-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .app-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+    }
+    .badge.os {
+      background: rgba(251, 191, 36, 0.16);
+      color: #fde68a;
+    }
+    .app-desc {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .app-btns { display: flex; gap: 7px; flex-shrink: 0; }
+    .footer {
+      padding: 8px 12px;
+      border-radius: 11px;
+      background: var(--well);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: #bae6fd;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <div class="dot"></div>
+      <h1>Quest-AR-Shell Launcher</h1>
+      <span class="sub-pill">Shared Room • Multi-App</span>
+    </div>
+    <div class="actions">
+      <button class="emerald" onclick="send('recenter')">Bring Here</button>
+      <button class="danger" onclick="send('stop_all')">Stop All</button>
+      <button onclick="send('hide')">Hide</button>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><span class="metric-k">Panels</span><span class="metric-v" id="m-panels">0 / 16</span></div>
+    <div class="metric"><span class="metric-k">Video Layers</span><span class="metric-v" id="m-videos">0 / 8</span></div>
+    <div class="metric"><span class="metric-k">Telemetry</span><span class="metric-v" id="m-telem">15 Hz</span></div>
+    <div class="metric"><span class="metric-k">World Objects</span><span class="metric-v" id="m-world">0 tagged</span></div>
+  </div>
+
+  <div class="apps-list" id="apps-list">
+    <div style="color:#8b9bb4;font-size:13px;padding:12px;">Loading app capsules...</div>
+  </div>
+
+  <div class="footer">
+    <span id="status-text">Ready — open multiple apps together in your room.</span>
+    <span style="color:#8b9bb4;">Press X / B anytime to summon</span>
+  </div>
+
+  <script>
+    function send(action, extra = {}) {
+      window.QuestPanel?.postMessage(JSON.stringify({ action, ...extra }));
+    }
+
+    window.onLauncherState = function (s) {
+      if (!s) return;
+      const u = s.usage || {};
+      document.getElementById('m-panels').textContent = `${u.panelsUsed || 0} / ${u.maxPanels || 16}`;
+      document.getElementById('m-videos').textContent = `${u.videosUsed || 0} / ${u.maxVideos || 8}`;
+      document.getElementById('m-telem').textContent = `${u.telemetryHz || 15} Hz${u.depthMode && u.depthMode !== 'off' ? ' • Depth' : ''}`;
+      document.getElementById('m-world').textContent = `${s.world?.objectCount || 0} tagged`;
+      if (s.status) document.getElementById('status-text').textContent = s.status;
+
+      const host = document.getElementById('apps-list');
+      host.innerHTML = '';
+      const apps = (s.apps || []).filter((a) => a.name !== 'launcher');
+      if (!apps.length) {
+        host.innerHTML = '<div style="color:#8b9bb4;font-size:13px;padding:12px;">No user apps in apps/ yet. Ask an AI to build one using APP_CONTRACT.md!</div>';
+        return;
+      }
+
+      for (const app of apps) {
+        const row = document.createElement('div');
+        row.className = `app-row${app.running ? ' running' : ''}`;
+
+        const info = document.createElement('div');
+        info.className = 'app-info';
+
+        const title = document.createElement('div');
+        title.className = 'app-title';
+        title.textContent = app.title || app.name;
+
+        const cat = document.createElement('span');
+        cat.className = 'badge';
+        cat.textContent = app.category || 'app';
+        title.appendChild(cat);
+
+        if (Array.isArray(app.osRequirements) && app.osRequirements.length > 0) {
+          const osB = document.createElement('span');
+          osB.className = 'badge os';
+          osB.textContent = 'OS Ext';
+          title.appendChild(osB);
+        }
+
+        const desc = document.createElement('div');
+        desc.className = 'app-desc';
+        desc.textContent = app.description || `apps/${app.name}/`;
+        info.appendChild(title);
+        info.appendChild(desc);
+
+        const btns = document.createElement('div');
+        btns.className = 'app-btns';
+
+        if (app.running) {
+          const rBtn = document.createElement('button');
+          rBtn.textContent = 'Reload';
+          rBtn.onclick = () => send('reload_app', { name: app.name });
+          btns.appendChild(rBtn);
+        }
+
+        const tBtn = document.createElement('button');
+        tBtn.className = app.running ? 'danger' : 'emerald';
+        tBtn.textContent = app.running ? 'Close' : 'Open';
+        tBtn.onclick = () => send('toggle_app', { name: app.name });
+        btns.appendChild(tBtn);
+
+        row.appendChild(info);
+        row.appendChild(btns);
+        host.appendChild(row);
+      }
+    };
+
+    window.addEventListener('load', () => send('ready'));
+  </script>
+</body>
+</html>

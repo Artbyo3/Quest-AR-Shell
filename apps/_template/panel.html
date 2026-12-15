@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Template App</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 18px;
+      height: 100vh;
+      box-sizing: border-box;
+      background: rgba(14, 18, 28, 0.92);
+      color: #f8fafc;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      justify-content: center;
+      align-items: center;
+    }
+    button {
+      padding: 12px 20px;
+      border-radius: 11px;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.22);
+      color: #e0f2fe;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h2 style="margin:0;">Template Spatial App</h2>
+  <p style="margin:0;color:#94a3b8;font-size:13px;">Self-contained capsule running inside the shared room</p>
+  <button onclick="window.QuestPanel?.postMessage(JSON.stringify({ action: 'spawn_cube' }))">
+    Spawn Physics Cube
+  </button>
+</body>
+</html>
